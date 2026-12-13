@@ -1,12 +1,23 @@
+import os
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# 选哪个环境文件用 APP_ENV（默认 development）；文件内的 ENVIRONMENT 才是运行模式。
+# 加载顺序：.env.{APP_ENV} → .env（后者覆盖前者）；真实进程环境变量优先级最高。
+_APP_ENV = os.getenv("APP_ENV", "development")
+_ENV_FILES = tuple(
+    str(path)
+    for path in (Path(f".env.{_APP_ENV}"), Path(".env"))
+    if path.is_file()
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=_ENV_FILES or None,
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

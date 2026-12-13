@@ -2,7 +2,7 @@
 
 分层清晰、可直接二次开发的异步 FastAPI 脚手架。本地默认 SQLite，生产使用 PostgreSQL。
 
-编码、API、数据库、日志等约定见 [docs/](./docs/README.md)。技术原理与最佳实践见 [learn/](./learn/README.md)（按章节学本仓库用到的栈）。
+编码、API、数据库、日志等约定见 [docs/](./docs/README.md)。技术原理与最佳实践见 [learn/](./learn/README.md)（按章节学本仓库用到的栈）。后续要深入的问题先记到 [docs/todo.md](./docs/todo.md)；搞清后可写成短文放 [blog/](./blog/README.md)。
 
 日常开发采用 [git-flow](./docs/git.md)：长期分支为 `main`（生产）与 `develop`（集成）。**每个任务从 `develop` 新开 `feature/<任务名>`**，合入 `develop`，不要直接在 `main` / `develop` 上提交。
 
@@ -26,8 +26,9 @@ make feature n=<任务短名>
 
 ```text
 app/
-  main.py                 # 应用入口（工厂、中间件、异常处理）
-  core/                   # 配置、安全、日志、异常、常量
+  main.py                 # 应用入口（create_app 只组装）
+  core/                   # 配置、安全、日志、异常、中间件、常量
+  api/router.py           # 路由挂载
   api/v1/endpoints/       # 路由，只做参数校验与调用 service
   services/               # 业务逻辑
   repositories/           # 数据访问
@@ -37,6 +38,7 @@ app/
 alembic/                  # 数据库迁移
 tests/                    # 接口测试
 scripts/                  # 运维脚本（创建超管等）
+docs/ learn/ lessons/ blog/   # 规范 / 分章学习 / 练习 / 短文
 ```
 
 新增业务模块时按这个顺序加文件，然后把 router 挂到 `app/api/v1/router.py`：
@@ -51,9 +53,11 @@ scripts/                  # 运维脚本（创建超管等）
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-cp .env.example .env
+# 默认读 .env.development；本地密钥可再 cp 一份为 .env 覆盖
+cp .env.example .env.staging   # 需要测预发时再建
 alembic upgrade head
 make dev
+# 或：APP_ENV=staging make dev
 ```
 
 若已安装 [uv](https://docs.astral.sh/uv/)：
@@ -62,7 +66,6 @@ make dev
 uv venv --python 3.12
 source .venv/bin/activate
 uv pip install -e ".[dev]"
-cp .env.example .env
 alembic upgrade head
 make dev
 ```
@@ -108,7 +111,16 @@ make hotfix n=xxx   # 从 main 新开 hotfix/xxx
 
 ## 配置
 
-复制 `.env.example` 为 `.env`。生产必须：
+用 `APP_ENV` 选环境文件（默认 `development` → `.env.development`）：
+
+| 文件 | 是否提交 | 用途 |
+|------|----------|------|
+| `.env.example` | 是 | 字段清单 |
+| `.env.development` | 是 | 本地开发默认 |
+| `.env.staging` / `.env.production` | 否 | 本地或部署侧自建 |
+| `.env` | 否 | 本地密钥覆盖（优先级高于 `.env.$APP_ENV`） |
+
+生产文件内必须：
 
 - `ENVIRONMENT=production`
 - `DEBUG=false`
@@ -120,7 +132,7 @@ make hotfix n=xxx   # 从 main 新开 hotfix/xxx
 
 ```bash
 cp .env.example .env
-# 修改 SECRET_KEY 与 ENVIRONMENT
+# 修改 SECRET_KEY；compose 会覆盖 DATABASE_URL / ENVIRONMENT
 make docker-up
 ```
 

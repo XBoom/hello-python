@@ -6,6 +6,7 @@ services:
     env_file:
       - .env
     environment:
+      APP_ENV: production
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/hello_python
       DEBUG: "false"
       ENVIRONMENT: production

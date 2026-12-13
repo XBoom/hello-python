@@ -18,7 +18,7 @@ Pydantic 用类型注解在运行时校验和转换数据。v2 核心是 Rust �
 
 `EmailStr` 需要额外包 `email-validator`。`Field(min_length=8)` 会进入 OpenAPI 和校验错误详情。
 
-`pydantic-settings`：字段名对应环境变量（默认大小写不敏感）。列表类型（如 `CORS_ORIGINS`）在 `.env` 里用 JSON 数组。`extra="ignore"` 避免未知环境变量导致启动失败。
+`pydantic-settings`：字段名对应环境变量（默认大小写不敏感）。列表类型（如 `CORS_ORIGINS`）在 `.env` 里用 JSON 数组。`extra="ignore"` 避免未知环境变量导致启动失败。本仓库按 `APP_ENV` 加载 `.env.$APP_ENV`，再用 `.env` 覆盖。
 
 `model_validator(mode="after")` 在字段都解析完后做跨字段规则：生产禁止弱 `SECRET_KEY` 和 `DEBUG=true`。
 
