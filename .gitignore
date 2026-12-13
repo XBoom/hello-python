@@ -19,9 +19,11 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
-# Env & secrets
+# Env & secrets（只提交 .env.example / .env.development）
 .env
 .env.local
+.env.staging
+.env.production
 *.pem
 
 # Local databases
@@ -40,3 +42,6 @@ Thumbs.db
 # Logs
 logs/
 *.log
+
+# 过程产物（规划/开发/质检流水线中间稿，不入库）
+outputs/

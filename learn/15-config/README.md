@@ -8,7 +8,7 @@
 
 [十二要素：配置](https://12factor.net/zh_cn/config) 要求配置与代码分离，用环境变量注入。同一份镜像在 staging/production 只换环境，不换构建。
 
-本项目 `Settings` 在启动时读取环境 / `.env`。生产校验失败则进程起不来——宁可启动挂，不要拖着弱密钥跑。
+本项目 `Settings` 按 `APP_ENV` 读 `.env.$APP_ENV`，再用 `.env` 覆盖；进程环境变量优先级最高。生产校验失败则进程起不来——宁可启动挂，不要拖着弱密钥跑。
 
 `DATABASE_URL` 同时编码了：协议、驱动、账号、主机、库名。Compose 用环境覆盖为容器内 Postgres；本地默认 SQLite 降低上手成本。
 
@@ -18,7 +18,7 @@
 
 ## 最佳实践
 
-- 新配置三处一起改：`config.py`、`.env.example`、必要时 docker-compose `environment`。
+- 新配置一起改：`config.py`、`.env.example`、`.env.development`，必要时 docker-compose `environment`。
 - 布尔在容器环境里是字符串 `"false"`，pydantic-settings 能解析；不要写成 Python `False` 当环境值。
 - 密钥用 `secrets.token_urlsafe(64)` 生成。
 - Makefile 目标应幂等、可文档化；复杂逻辑再放到 `scripts/`。

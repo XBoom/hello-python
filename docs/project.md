@@ -30,9 +30,15 @@ app/                  运行时代码
 alembic/              迁移脚本
 tests/                测试，目录与行为对齐即可
 scripts/              一次性/运维脚本，不进请求路径
-docs/                 本规范
-.env.example          环境变量清单（可提交）
-.env                  本地密钥（禁止提交）
+docs/                 本规范（怎么做）
+learn/                技术栈学习材料（原理 + 最佳实践）
+lessons/              入门练习与外部课示例
+blog/                 搞清某个疑问后的短文沉淀（对应 docs/todo.md）
+.env.example          字段清单（可提交）
+.env.development      本地开发默认（可提交）
+.env.staging          预发（本地自建，禁止提交）
+.env.production       生产（本地/部署侧自建，禁止提交）
+.env                  本地密钥覆盖（禁止提交，覆盖 .env.$APP_ENV）
 ```
 
 模块文件用**单数领域名**：`user.py`、`auth.py`。表名用复数，见 [数据库规范](./database.md)。
@@ -54,10 +60,20 @@ docs/                 本规范
 
 配置规范采用 [The Twelve-Factor App：配置](https://12factor.net/zh_cn/config)：
 
-- **只通过环境变量注入**，由 `pydantic-settings` 读取，可选 `.env` 仅限本地。
-- 新配置：先加 `app/core/config.py` 字段，再补 `.env.example`，不要在代码里写死主机、密码。
-- 生产：`ENVIRONMENT=production` 时禁止默认 `SECRET_KEY`，禁止 `DEBUG=true`。
+- **只通过环境变量注入**，由 `pydantic-settings` 读取；本地用分环境文件方便切换。
+- **选文件**：进程环境变量 `APP_ENV=development|staging|production`（默认 `development`）。
+- **加载顺序**：`.env.$APP_ENV` → `.env`（后者覆盖前者）→ 真实进程环境变量（最高）。
+- 新配置：先加 `app/core/config.py` 字段，再补 `.env.example` 与 `.env.development`，不要在代码里写死主机、密码。
+- 生产：文件内 `ENVIRONMENT=production` 时禁止默认 `SECRET_KEY`，禁止 `DEBUG=true`。
 - 本地默认可 SQLite；生产必须 PostgreSQL，见 [数据库规范](./database.md)。
+
+切换示例：
+
+```bash
+APP_ENV=development make dev          # 读 .env.development
+cp .env.example .env.staging          # 本地自建预发文件后改值
+APP_ENV=staging make dev
+```
 
 布尔、列表等复杂类型以 `.env.example` 的写法为准（CORS 用 JSON 数组）。
 
@@ -71,5 +87,7 @@ docs/                 本规范
 ## 应用入口
 
 - 工厂函数 `create_app()`，全局实例 `app = create_app()` 给 Uvicorn。
+- `create_app` 只做组装：创建 FastAPI → `register_middleware` → `register_routers` → `register_exception_handlers`。
+- 异常处理在 `app/core/exception_handlers.py`；中间件注册在 `app/core/middleware.py`；路由挂载在 `app/api/router.py`。
 - 启动/关闭逻辑只放 `lifespan`，不要用已弃用的 `on_event`。
 - 生产关闭 OpenAPI：`DEBUG=false` 时 `docs` / `redoc` / `openapi.json` 为 `None`。

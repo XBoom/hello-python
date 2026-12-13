@@ -2,11 +2,14 @@ import logging
 import time
 import uuid
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp
 
+from app.core.config import settings
 from app.core.context import request_id_ctx
 
 logger = logging.getLogger(__name__)
@@ -37,3 +40,14 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             elapsed_ms,
         )
         return response
+
+
+def register_middleware(app: FastAPI) -> None:
+    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
